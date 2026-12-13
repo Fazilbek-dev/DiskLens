@@ -34,6 +34,7 @@ MOVED = os.path.join(DATA, "moved.json")
 SETTINGS = os.path.join(DATA, "settings.json")
 UPDATES = os.path.join(DATA, "update")
 INSTALLED = getattr(sys, "frozen", False)
+FIRST_CHECK, NEXT_CHECK = 60_000, 3_600_000      # мс: через минуту после запуска, потом спрашиваем раз в час, пора ли
 
 BG, PANEL, LINE = "#16181d", "#1f2229", "#333844"
 TEXT, MUTED, ACCENT = "#e8eaf0", "#9aa1b1", "#6ea8fe"
@@ -69,13 +70,28 @@ def stamp(ts, clock=True):
     return time.strftime(i18n.date_format() + (" %H:%M" if clock else ""), time.localtime(ts))
 
 
-def read_language():
+def read_settings():
+    """language, auto_update, last_check (время), skipped (версия, от которой отказались)."""
     try:
         with open(SETTINGS, encoding="utf-8") as f:
-            code = json.load(f)["language"]
-        return code if code in i18n.LANGUAGES else i18n.system_language()
-    except (OSError, ValueError, KeyError, TypeError):
-        return i18n.system_language()
+            found = json.load(f)
+        return found if isinstance(found, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_settings(**changes):
+    try:
+        with open(SETTINGS + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(read_settings() | changes, f)
+        os.replace(SETTINGS + ".tmp", SETTINGS)
+    except OSError:
+        pass                        # настройка подействует, просто не запомнится
+
+
+def read_language():
+    code = read_settings().get("language")
+    return code if isinstance(code, str) and code in i18n.LANGUAGES else i18n.system_language()
 
 
 def bar(part, scale=None):
@@ -118,6 +134,7 @@ class App:
         self._tick_memory()
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(100, self._recover)
+        self.root.after(FIRST_CHECK, self._auto_tick)
         if autoscan:
             root.after(200, self.scan)
 
@@ -148,6 +165,9 @@ class App:
         st.configure("Danger.TButton", background="#5a2f33", foreground="#ffd9d9")
         st.map("Danger.TButton", background=[("disabled", PANEL), ("active", "#7a3c41")],
                foreground=[("disabled", "#666d7c")])
+        st.configure("TCheckbutton", background=BG, foreground=MUTED, indicatorbackground=PANEL)
+        st.map("TCheckbutton", background=[("active", BG)], foreground=[("active", TEXT)],
+               indicatorbackground=[("selected", ACCENT)])
         st.configure("TRadiobutton", background=BG, foreground=TEXT, indicatorbackground=PANEL)
         st.map("TRadiobutton", background=[("active", BG)], foreground=[("disabled", "#666d7c")], indicatorbackground=[("selected", ACCENT)])
         st.configure("TProgressbar", background=ACCENT, troughcolor=PANEL, borderwidth=0)
@@ -171,10 +191,15 @@ class App:
         self.cards.pack(side="left")
         about = tk.Frame(top, bg=BG)
         about.pack(side="right", anchor="n")
-        self._label(about, f"{NAME} {VERSION}", MUTED).pack(anchor="e", pady=(0, 6))
-        self.b_update = ttk.Button(about, command=self.check_update)
-        self.b_update.pack(anchor="e")
+        line = tk.Frame(about, bg=BG)
+        line.pack(anchor="e")
+        self._label(line, f"{NAME} {VERSION}", MUTED).pack(side="left", padx=(0, 10))
+        self.b_update = ttk.Button(line, command=self.check_update)
+        self.b_update.pack(side="left")
         self._update_button()
+        self.auto = tk.BooleanVar(about, read_settings().get("auto_update") is True)
+        ttk.Checkbutton(about, text=tr("Проверять обновления автоматически"), variable=self.auto,
+                        command=self._auto_toggled).pack(anchor="e", pady=(6, 0))
         row = tk.Frame(self.root, bg=BG)
         row.pack(fill="x", padx=pad, pady=(6, 8))
         self.btn = ttk.Button(row, text=tr("Сканировать"), style="Main.TButton", command=self.scan)
@@ -217,7 +242,7 @@ class App:
         self.chips = tk.Frame(self.t_main, bg=PANEL)
         self.chips.pack(fill="x", padx=8, pady=8)
         self.v_main = self._table(self.t_main, [("size", tr("Размер"), 90, "e"), ("bar", tr("Доля занятого"), 170, "w"),
-                                                ("what", tr("Что это"), 400, "w"), ("verdict", tr("Что делать"), 150, "w"),
+                                                ("what", tr("Что это"), 400, "w"), ("verdict", tr("Что делать"), 185, "w"),
                                                 ("path", tr("Где"), 420, "w")], many=True)
         self.t_plan = self._tab(tr("Как освободить"))
         row = tk.Frame(self.t_plan, bg=PANEL)
@@ -246,7 +271,7 @@ class App:
         self.new_sum = self._label(row, "", MUTED, bg=PANEL)
         self.new_sum.pack(side="left", padx=14)
         self.v_new = self._table(self.t_new, [("size", tr("Прибавилось"), 110, "e"), ("what", tr("Что это"), 400, "w"),
-                                              ("verdict", tr("Что делать"), 150, "w"), ("path", tr("Где"), 560, "w")])
+                                              ("verdict", tr("Что делать"), 185, "w"), ("path", tr("Где"), 560, "w")])
         self.t_hist = self._tab(tr("История"))
         self.hist_sum = self._label(self.t_hist, "", MUTED, bg=PANEL)
         self.hist_sum.pack(fill="x", padx=12, pady=10)
@@ -337,11 +362,7 @@ class App:
             self.lang.current(list(i18n.LANGUAGES).index(i18n.current))
             return
         i18n.use(code)
-        try:
-            with open(SETTINGS, "w", encoding="utf-8") as f:
-                json.dump({"language": code}, f)
-        except OSError:
-            pass                    # язык сменится, просто не запомнится
+        save_settings(language=code)
         for w in self.root.winfo_children():
             w.destroy()
         self.targets, self.doomed, self.picked, self.steps = {}, {}, set(), {}
@@ -400,7 +421,7 @@ class App:
             while True:
                 event = self.events.get_nowait()
                 if event[0] == "update":
-                    self._update_checked(event[1])
+                    self._update_checked(*event[1:])
                     continue
                 kind, drive, res, old, warn = event
                 self.scanner = None
@@ -820,7 +841,20 @@ class App:
         self.b_update.configure(text=tr("Проверяю…") if self.checking else tr("Проверить обновления"),
                                 state="disabled" if self.checking else "normal")
 
-    def check_update(self):
+    def _auto_toggled(self):
+        save_settings(auto_update=self.auto.get())
+        self._auto_check()
+
+    def _auto_tick(self):
+        self._auto_check()
+        self.root.after(NEXT_CHECK, self._auto_tick)
+
+    def _auto_check(self):
+        s = read_settings()
+        if update.due(s.get("auto_update"), s.get("last_check"), time.time()):
+            self.check_update(auto=True)
+
+    def check_update(self, auto=False):
         if self.checking:
             return
         self.checking = True
@@ -832,17 +866,22 @@ class App:
                 found = update.check(VERSION, language)
             except Exception as e:
                 found = e
-            self.events.put(("update", found))
+            self.events.put(("update", found, auto))
         threading.Thread(target=work, daemon=True).start()
 
-    def _update_checked(self, found):
+    def _update_checked(self, found, auto):
         if self.moving:                         # идёт перенос или удаление: подождём
-            self.root.after(1000, lambda: self._update_checked(found))
+            self.root.after(1000, lambda: self._update_checked(found, auto))
             return
         self.checking = False
         self._update_button()
         title = tr("Проверить обновления")
-        if found is None:
+        if auto:
+            # Сама проверка не отвлекает: ни ошибок, ни «у вас последняя версия», ни того, от чего уже отказались
+            save_settings(last_check=int(time.time()))
+            if isinstance(found, update.Update) and found.version != read_settings().get("skipped"):
+                UpdateWindow(self, found)
+        elif found is None:
             messagebox.showinfo(title, tr("У вас последняя версия: {version}.", version=VERSION))
         elif isinstance(found, update.IntegrityError):
             messagebox.showerror(title, tr("Обновление не прошло проверку подлинности и не будет установлено."))
@@ -1183,6 +1222,7 @@ class UpdateWindow:
 
     def __init__(self, app, found):
         self.app, self.found, self.stop, self.busy, self.result = app, found, False, False, None
+        self.accepted = False
         self.progress = (0, found.manifest.size)
         app.moving = True               # на время окна другие действия закрыты
         w = self.win = tk.Toplevel(app.root, bg=BG)
@@ -1217,6 +1257,7 @@ class UpdateWindow:
         self._poll()
 
     def start(self):
+        self.accepted = True
         if not INSTALLED:
             webbrowser.open(update.RELEASES + "/latest")
             self.close()
@@ -1271,6 +1312,8 @@ class UpdateWindow:
         if self.busy:
             self.stop = True
             return
+        if not self.accepted:           # «Позже»: сама программа эту версию больше не предложит, кнопка - да
+            save_settings(skipped=self.found.version)
         self.app.moving = False
         self.win.destroy()
 

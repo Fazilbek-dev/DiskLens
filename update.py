@@ -1,5 +1,5 @@
-"""Обновление программы. Единственное место, где DiskLens выходит в сеть: только https, только GitHub
-и только по нажатию кнопки. Ставится лишь то, что подписано ключом выпусков."""
+"""Обновление программы. Единственное место, где DiskLens выходит в сеть: только https, только GitHub,
+по нажатию кнопки или раз в сутки, если включена автоматическая проверка. Ставится лишь то, что подписано ключом выпусков."""
 import hashlib
 import http.client
 import json
@@ -38,6 +38,16 @@ class IntegrityError(Exception):
 
 class Cancelled(Exception):
     pass
+
+
+DAY = 86400
+
+
+def due(enabled, last, now):
+    """Пора ли проверять самой. Часы перевели назад (last в будущем) - тоже пора, иначе проверка застрянет."""
+    if not isinstance(last, (int, float)) or isinstance(last, bool):
+        last = 0
+    return enabled is True and not 0 <= now - last < DAY
 
 
 # ---------- манифест ----------

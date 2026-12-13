@@ -30,7 +30,7 @@ Sie können ein ganzes Laufwerk oder nur einen einzelnen Ordner scannen.
 - Ist der Papierkorb für ein Laufwerk ausgeschaltet, sagt die App das, statt zu versprechen, dass sich Dateien wiederherstellen lassen.
 - Bei Caches wird nur der Inhalt gelöscht. Dateien in Benutzung und temporäre Dateien, die weniger als einen Tag alt sind, bleiben erhalten.
 - Beim Verschieben wird das Original erst gelöscht, nachdem jede Datei kopiert und Byte für Byte verglichen wurde. Geht etwas schief, kehrt alles an seinen Platz zurück.
-- Die App verbindet sich nur dann mit dem Internet, wenn Sie auf „Nach Updates suchen“ klicken, und nur mit GitHub. Jedes Update wird vor der Installation anhand einer digitalen Signatur geprüft. Einstellungen, Scan-Verlauf und das Verschiebeprotokoll werden in `%USERPROFILE%\.disklens` gespeichert.
+- Die App verbindet sich nur dann mit dem Internet, wenn Sie auf „Nach Updates suchen“ klicken oder einmal täglich, falls Sie die automatische Suche einschalten (standardmäßig aus), und nur mit GitHub. Jedes Update wird vor der Installation anhand einer digitalen Signatur geprüft. Einstellungen, Scan-Verlauf und das Verschiebeprotokoll werden in `%USERPROFILE%\.disklens` gespeichert.
 
 Die Hinweise stammen aus einer eingebauten Liste bekannter Ordner. Lesen Sie die Erklärung, bevor Sie etwas löschen: Sie entscheiden.
 

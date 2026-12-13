@@ -30,7 +30,7 @@ Butun diskni ham, alohida bitta papkani ham skanerlash mumkin.
 - Biror disk uchun Savat o‘chirilgan bo‘lsa, ilova fayllarni qaytarib olish mumkinligini va’da qilmasdan, buni aytadi.
 - Keshlarda faqat ichidagilari o‘chiriladi. Ishlatilayotgan fayllar va bir kundan yangi vaqtinchalik fayllar saqlab qolinadi.
 - Ko‘chirishda asl nusxa faqat har bir fayl nusxalanib, bayt-baytga solishtirilgandan keyingina o‘chiriladi. Biror narsa xato ketsa, hammasi avvalgi joyiga qaytadi.
-- Ilova internetga faqat “Yangilanishlarni tekshirish” tugmasi bosilganda va faqat GitHub’ga ulanadi. Har bir yangilanish o‘rnatishdan oldin raqamli imzo orqali tekshiriladi. Sozlamalar, skanerlash tarixi va ko‘chirish jurnali `%USERPROFILE%\.disklens` papkasida saqlanadi.
+- Ilova internetga faqat “Yangilanishlarni tekshirish” tugmasi bosilganda yoki avtomatik tekshirish yoqilgan bo‘lsa (odatda o‘chirilgan) kuniga bir marta va faqat GitHub’ga ulanadi. Har bir yangilanish o‘rnatishdan oldin raqamli imzo orqali tekshiriladi. Sozlamalar, skanerlash tarixi va ko‘chirish jurnali `%USERPROFILE%\.disklens` papkasida saqlanadi.
 
 Maslahatlar taniqli papkalarning o‘rnatilgan ro‘yxatidan olinadi. Biror narsani o‘chirishdan oldin izohni o‘qing: qaror sizniki.
 

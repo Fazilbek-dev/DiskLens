@@ -30,7 +30,7 @@ Puedes analizar una unidad entera o una sola carpeta.
 - Si la Papelera de reciclaje está desactivada para una unidad, la aplicación lo avisa en lugar de prometer que los archivos se podrán restaurar.
 - En las cachés solo se elimina el contenido. Los archivos en uso y los archivos temporales de menos de un día se conservan.
 - Al mover, el original se elimina solo después de copiar todos los archivos y compararlos byte a byte. Si algo sale mal, todo vuelve a donde estaba.
-- La aplicación solo se conecta a internet cuando pulsas «Buscar actualizaciones», y solo a GitHub. Cada actualización se comprueba con una firma digital antes de instalarse. Los ajustes, el historial de análisis y el registro de movimientos se guardan en `%USERPROFILE%\.disklens`.
+- La aplicación solo se conecta a internet cuando pulsas «Buscar actualizaciones» o una vez al día si activas la búsqueda automática (desactivada de forma predeterminada), y solo a GitHub. Cada actualización se comprueba con una firma digital antes de instalarse. Los ajustes, el historial de análisis y el registro de movimientos se guardan en `%USERPROFILE%\.disklens`.
 
 Las sugerencias proceden de una lista integrada de carpetas conocidas. Lee la explicación antes de eliminar nada: tú decides.
 

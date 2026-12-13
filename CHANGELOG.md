@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- New option “Check for updates automatically”, off by default: once a day the app looks for a new version and offers to install it. Nothing is installed without your consent.
+- If you choose “Later”, the app won't offer that version by itself again. The “Check for updates” button still shows it.
+
 ## 0.2.0
 
 - New button “Check for updates”: the app finds a new version, shows what changed, and after your consent downloads and installs it.

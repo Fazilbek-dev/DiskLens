@@ -30,7 +30,7 @@ You can scan a whole drive or a single folder.
 - If the Recycle Bin is turned off for a drive, the app says so instead of promising that files can be restored.
 - For caches, only the contents are deleted. Files in use and temporary files less than a day old are kept.
 - When moving, the original is deleted only after every file has been copied and compared byte by byte. If anything goes wrong, everything goes back to where it was.
-- The app connects to the internet only when you press “Check for updates”, and only to GitHub. Every update is verified with a digital signature before it is installed. Settings, scan history and the move log are stored in `%USERPROFILE%\.disklens`.
+- The app connects to the internet only when you press “Check for updates”, or once a day if you turn on automatic checks (off by default), and only to GitHub. Every update is verified with a digital signature before it is installed. Settings, scan history and the move log are stored in `%USERPROFILE%\.disklens`.
 
 The hints come from a built-in list of well-known folders. Read the explanation before deleting anything: you decide.
 

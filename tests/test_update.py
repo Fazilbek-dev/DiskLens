@@ -85,6 +85,18 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(check(files).notes, "")
 
 
+class ScheduleTests(unittest.TestCase):
+    def test_once_a_day_and_only_if_enabled(self):
+        now = 1_700_000_000
+        self.assertTrue(update.due(True, None, now))
+        self.assertTrue(update.due(True, now - update.DAY, now))
+        self.assertFalse(update.due(True, now - update.DAY + 60, now))
+        self.assertTrue(update.due(True, now + 5000, now), "часы перевели назад")
+        for off in (False, None, "yes", 1):
+            self.assertFalse(update.due(off, 0, now))
+        self.assertTrue(update.due(True, "испорчено", now))
+
+
 class DownloadTests(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
