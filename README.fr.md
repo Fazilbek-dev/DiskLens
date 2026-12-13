@@ -30,7 +30,7 @@ Vous pouvez analyser un lecteur entier ou un seul dossier.
 - Si la Corbeille est désactivée pour un lecteur, l'application le signale au lieu de promettre que les fichiers pourront être restaurés.
 - Pour les caches, seul le contenu est supprimé. Les fichiers en cours d'utilisation et les fichiers temporaires de moins d'un jour sont conservés.
 - Lors d'un déplacement, l'original n'est supprimé qu'une fois tous les fichiers copiés et comparés octet par octet. Si quelque chose se passe mal, tout revient où c'était.
-- L'application ne se connecte jamais à Internet. Les paramètres, l'historique des analyses et le journal des déplacements sont stockés dans `%USERPROFILE%\.disklens`.
+- L'application ne se connecte à Internet que lorsque vous cliquez sur « Rechercher les mises à jour », et uniquement à GitHub. Chaque mise à jour est vérifiée par une signature numérique avant d'être installée. Les paramètres, l'historique des analyses et le journal des déplacements sont stockés dans `%USERPROFILE%\.disklens`.
 
 Les indications proviennent d'une liste intégrée de dossiers connus. Lisez l'explication avant de supprimer quoi que ce soit : c'est vous qui décidez.
 

@@ -11,7 +11,7 @@ import rules  # noqa: E402
 
 def collect():
     found = []
-    for name in ("app.pyw", "core.py", "relocate.py", "remove.py"):
+    for name in ("app.pyw", "core.py", "relocate.py", "remove.py", "update.py"):
         with open(os.path.join(ROOT, name), encoding="utf-8") as f:
             tree = ast.parse(f.read())
         for n in ast.walk(tree):

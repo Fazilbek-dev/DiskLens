@@ -30,7 +30,7 @@ Bir sürücünün tamamını veya yalnızca tek bir klasörü tarayabilirsiniz.
 - Bir sürücü için Geri Dönüşüm Kutusu kapalıysa, uygulama dosyaların geri yüklenebileceğini vaat etmek yerine bunu söyler.
 - Önbelleklerde yalnızca içerik silinir. Kullanımdaki dosyalar ve bir günden eski olmayan geçici dosyalar korunur.
 - Taşırken orijinal, ancak her dosya kopyalanıp bayt bayt karşılaştırıldıktan sonra silinir. Bir şey ters giderse her şey eski yerine döner.
-- Uygulama hiçbir zaman internete bağlanmaz. Ayarlar, tarama geçmişi ve taşıma günlüğü `%USERPROFILE%\.disklens` içinde saklanır.
+- Uygulama internete yalnızca “Güncellemeleri denetle” düğmesine bastığınızda ve yalnızca GitHub'a bağlanır. Her güncelleme yüklenmeden önce dijital imzayla doğrulanır. Ayarlar, tarama geçmişi ve taşıma günlüğü `%USERPROFILE%\.disklens` içinde saklanır.
 
 İpuçları, bilinen klasörlerin yerleşik bir listesinden gelir. Bir şeyi silmeden önce açıklamayı okuyun: karar sizindir.
 

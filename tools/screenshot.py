@@ -52,6 +52,7 @@ def demo_result():
 
 
 def open_demo(code):
+    sys.frozen = True               # как в установленной программе
     loader = SourceFileLoader("app", os.path.join(ROOT, "app.pyw"))
     app = module_from_spec(spec_from_loader("app", loader))
     loader.exec_module(app)
@@ -61,7 +62,6 @@ def open_demo(code):
     core.drives = lambda: [("C:\\", res.total, res.free), ("D:\\", 932 * GB, 410 * GB)]
     core.move_targets = lambda path: [("D:\\", 410 * GB)]
     app.shutil.disk_usage = lambda path: type("U", (), {"total": res.total, "used": res.used, "free": res.free})
-    sys.frozen = True               # как в установленной программе
     i18n.use(code)
     root = app.tk.Tk()
     window = app.App(root, autoscan=False)

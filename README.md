@@ -30,7 +30,7 @@ You can scan a whole drive or a single folder.
 - If the Recycle Bin is turned off for a drive, the app says so instead of promising that files can be restored.
 - For caches, only the contents are deleted. Files in use and temporary files less than a day old are kept.
 - When moving, the original is deleted only after every file has been copied and compared byte by byte. If anything goes wrong, everything goes back to where it was.
-- The app never connects to the internet. Settings, scan history and the move log are stored in `%USERPROFILE%\.disklens`.
+- The app connects to the internet only when you press “Check for updates”, and only to GitHub. Every update is verified with a digital signature before it is installed. Settings, scan history and the move log are stored in `%USERPROFILE%\.disklens`.
 
 The hints come from a built-in list of well-known folders. Read the explanation before deleting anything: you decide.
 
@@ -40,6 +40,7 @@ You need Python 3.12 or newer, no other libraries. Run `app.pyw`.
 
 - Tests: `python -m unittest`
 - App and installer: `powershell -File build.ps1` (needs PyInstaller and Inno Setup 6)
+- New release: raise `version.py`, describe it in `docs/notes/<version>.json`, commit and push, then `powershell -File build.ps1 -Release`. It needs the signing key, created once with `python tools/release.py keygen`
 
 | File | What's inside |
 |---|---|
@@ -48,6 +49,7 @@ You need Python 3.12 or newer, no other libraries. Run `app.pyw`.
 | `rules.py` | the list of known folders: what they are and what to do with them |
 | `remove.py` | deleting, with protection against mistakes |
 | `relocate.py` | moving folders to another drive |
+| `update.py`, `ed25519.py` | updates and signature checks |
 | `i18n.py`, `lang/` | languages |
 
 Author: Fazilbek (Fazilbek-dev).

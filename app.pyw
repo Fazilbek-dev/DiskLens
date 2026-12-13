@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,10 +18,12 @@ import core  # noqa: E402
 import relocate  # noqa: E402
 import i18n  # noqa: E402
 import remove  # noqa: E402
+import update  # noqa: E402
 import rules  # noqa: E402
 from core import fmt  # noqa: E402
 from i18n import mark, tr  # noqa: E402
 from rules import VERDICTS  # noqa: E402
+from version import VERSION  # noqa: E402
 
 NAME = "DiskLens"
 ICON = os.path.join(HERE, "app.ico")
@@ -29,6 +32,8 @@ DATA = os.path.join(os.path.expanduser("~"), ".disklens")
 SNAPSHOTS = os.path.join(DATA, "snapshots")
 MOVED = os.path.join(DATA, "moved.json")
 SETTINGS = os.path.join(DATA, "settings.json")
+UPDATES = os.path.join(DATA, "update")
+INSTALLED = getattr(sys, "frozen", False)
 
 BG, PANEL, LINE = "#16181d", "#1f2229", "#333844"
 TEXT, MUTED, ACCENT = "#e8eaf0", "#9aa1b1", "#6ea8fe"
@@ -99,6 +104,7 @@ class App:
         self.events = queue.Queue()
         self.place = os.environ.get("SystemDrive", "C:") + "\\"
         self.folder = None       # последняя выбранная папка
+        self.checking = False    # идёт проверка обновлений
         self.moving = False
         self.picked, self.steps = set(), {}     # отмеченные строки плана и сам план
         self.doomed = {}         # (таблица, строка) -> ([(путь, размер)], вердикт): что можно предложить удалить
@@ -163,12 +169,18 @@ class App:
         top.pack(fill="x", padx=pad, pady=(pad, 4))
         self.cards = tk.Frame(top, bg=BG)
         self.cards.pack(side="left")
+        about = tk.Frame(top, bg=BG)
+        about.pack(side="right", anchor="n")
+        self._label(about, f"{NAME} {VERSION}", MUTED).pack(anchor="e", pady=(0, 6))
+        self.b_update = ttk.Button(about, command=self.check_update)
+        self.b_update.pack(anchor="e")
+        self._update_button()
         row = tk.Frame(self.root, bg=BG)
         row.pack(fill="x", padx=pad, pady=(6, 8))
         self.btn = ttk.Button(row, text=tr("Сканировать"), style="Main.TButton", command=self.scan)
         self.btn.pack(side="right")
         ttk.Button(row, text=tr("Выбрать папку…"), command=self.choose_folder).pack(side="right", padx=8)
-        if not getattr(sys, "frozen", False):       # установленной программе ярлык создаёт установщик
+        if not INSTALLED:       # установленной программе ярлык создаёт установщик
             ttk.Button(row, text=tr("Ярлык на рабочий стол"), command=self.make_shortcut).pack(side="right")
         self.lang = ttk.Combobox(row, state="readonly", width=11, values=list(i18n.LANGUAGES.values()))
         self.lang.current(list(i18n.LANGUAGES).index(i18n.current))
@@ -386,7 +398,11 @@ class App:
     def _poll(self):
         try:
             while True:
-                kind, drive, res, old, warn = self.events.get_nowait()
+                event = self.events.get_nowait()
+                if event[0] == "update":
+                    self._update_checked(event[1])
+                    continue
+                kind, drive, res, old, warn = event
                 self.scanner = None
                 self.btn.configure(text=tr("Сканировать заново"), state="normal")
                 if kind == "error":
@@ -798,6 +814,43 @@ class App:
         else:
             return MoveWindow(self, path, back=False)
 
+    # ---------- обновление ----------
+
+    def _update_button(self):
+        self.b_update.configure(text=tr("Проверяю…") if self.checking else tr("Проверить обновления"),
+                                state="disabled" if self.checking else "normal")
+
+    def check_update(self):
+        if self.checking:
+            return
+        self.checking = True
+        self._update_button()
+        language = i18n.current
+
+        def work():
+            try:
+                found = update.check(VERSION, language)
+            except Exception as e:
+                found = e
+            self.events.put(("update", found))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _update_checked(self, found):
+        if self.moving:                         # идёт перенос или удаление: подождём
+            self.root.after(1000, lambda: self._update_checked(found))
+            return
+        self.checking = False
+        self._update_button()
+        title = tr("Проверить обновления")
+        if found is None:
+            messagebox.showinfo(title, tr("У вас последняя версия: {version}.", version=VERSION))
+        elif isinstance(found, update.IntegrityError):
+            messagebox.showerror(title, tr("Обновление не прошло проверку подлинности и не будет установлено."))
+        elif isinstance(found, Exception):
+            messagebox.showerror(title, tr("Не удалось проверить обновления: нет связи с GitHub. Попробуйте позже."))
+        else:
+            UpdateWindow(self, found)
+
     def make_shortcut(self):
         try:
             core.create_shortcut(os.path.abspath(__file__), NAME, icon=ICON if os.path.exists(ICON) else None)
@@ -1125,6 +1178,103 @@ class DeleteWindow:
         self.mode = None            # переменные Tk должны исчезать в главном потоке
 
 
+class UpdateWindow:
+    """Что нового, «Обновить сейчас» и загрузка."""
+
+    def __init__(self, app, found):
+        self.app, self.found, self.stop, self.busy, self.result = app, found, False, False, None
+        self.progress = (0, found.manifest.size)
+        app.moving = True               # на время окна другие действия закрыты
+        w = self.win = tk.Toplevel(app.root, bg=BG)
+        w.title(tr("Есть обновление"))
+        w.transient(app.root)
+        w.resizable(False, False)
+        w.protocol("WM_DELETE_WINDOW", self.close)
+        box = tk.Frame(w, bg=BG)
+        box.pack(padx=22, pady=18)
+        wrap = int(560 * app.s)
+        app._label(box, tr("Вышла версия {version}, у вас {current}.", version=found.version, current=VERSION),
+                   bold=True, size=13, wraplength=wrap).pack(fill="x", pady=(0, 8))
+        if found.notes.strip():         # текст пришёл из сети: показываем как есть, без ссылок и разметки
+            notes = tk.Text(box, height=9, width=68, bg=PANEL, fg=TEXT, bd=0, padx=12, pady=10, wrap="word",
+                            font=("Segoe UI", 10), highlightthickness=0)
+            notes.insert("1.0", found.notes.strip())
+            notes.configure(state="disabled")
+            notes.pack(fill="x", pady=(0, 10))
+        hint = tr("Программа закроется, установит обновление и откроется снова. Настройки и история сохранятся.") \
+            if INSTALLED else tr("Вы запускаете программу из исходников, поэтому обновите их сами.")
+        self.info = app._label(box, hint, MUTED, wraplength=wrap)
+        self.info.pack(fill="x", pady=(0, 6))
+        self.bar = ttk.Progressbar(box, length=wrap, maximum=1000)
+        btns = tk.Frame(box, bg=BG)
+        btns.pack(side="bottom", fill="x", pady=(6, 0))
+        self.go = ttk.Button(btns, style="Main.TButton", command=self.start,
+                             text=tr("Обновить сейчас") if INSTALLED else tr("Открыть страницу загрузки"))
+        self.go.pack(side="right")
+        self.later = ttk.Button(btns, text=tr("Позже"), command=self.close)
+        self.later.pack(side="right", padx=8)
+        w.grab_set()
+        self._poll()
+
+    def start(self):
+        if not INSTALLED:
+            webbrowser.open(update.RELEASES + "/latest")
+            self.close()
+            return
+        self.busy, self.stop, self.result = True, False, None
+        self.go.configure(state="disabled")
+        self.later.configure(text=tr("Отмена"))
+        self.bar.pack(fill="x", pady=(0, 6))
+
+        def work():
+            try:
+                self.result = update.download(self.found, UPDATES, cancelled=lambda: self.stop,
+                                              progress=lambda *a: setattr(self, "progress", a))
+            except Exception as e:
+                self.result = e
+        threading.Thread(target=work, daemon=True).start()
+
+    def _poll(self):
+        if not self.win.winfo_exists():
+            return
+        if self.busy:
+            done, total = self.progress
+            self.bar.configure(value=1000 * done / total)
+            self.info.configure(fg=MUTED, text=tr("Скачиваю обновление: {done} из {total}", done=fmt(done), total=fmt(total)))
+        if self.busy and self.result is not None:
+            self.busy = False
+            if isinstance(self.result, update.Cancelled):
+                self.close()
+                return
+            if not isinstance(self.result, Exception):
+                try:
+                    update.launch(self.result)
+                except OSError:
+                    self._fail(tr("Не удалось запустить установщик обновления."))
+                else:
+                    self.close()
+                    self.app.close()    # установщик ждёт, пока программа закроется
+                    return
+            elif isinstance(self.result, update.IntegrityError):
+                self._fail(tr("Обновление не прошло проверку подлинности и не будет установлено."))
+            else:
+                self._fail(tr("Не удалось скачать обновление. Попробуйте позже."))
+        self.win.after(100, self._poll)
+
+    def _fail(self, text):
+        self.info.configure(text=text, fg=COLORS["system"])
+        self.bar.pack_forget()
+        self.go.configure(state="normal")
+        self.later.configure(text=tr("Позже"))
+
+    def close(self):
+        if self.busy:
+            self.stop = True
+            return
+        self.app.moving = False
+        self.win.destroy()
+
+
 def main():
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
@@ -1135,6 +1285,7 @@ def main():
     # Установщик видит по этому имени, что программа открыта, и просит её закрыть
     main.mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "DiskLensRunning")
     i18n.use(read_language())
+    shutil.rmtree(UPDATES, ignore_errors=True)      # установщик прошлого обновления больше не нужен
     root = tk.Tk()
     # app.pyw --move ПАПКА: сразу открыть перенос и ждать, пока программа закроется
     path = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--move" else None

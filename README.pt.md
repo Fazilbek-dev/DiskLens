@@ -30,7 +30,7 @@ Você pode verificar uma unidade inteira ou só uma pasta.
 - Se a Lixeira estiver desativada em uma unidade, o aplicativo avisa em vez de prometer que os arquivos poderão ser restaurados.
 - Em caches, apenas o conteúdo é excluído. Arquivos em uso e arquivos temporários com menos de um dia são mantidos.
 - Ao mover, o original só é excluído depois que todos os arquivos forem copiados e comparados byte a byte. Se algo der errado, tudo volta para onde estava.
-- O aplicativo nunca se conecta à internet. As configurações, o histórico de verificações e o registro de movimentações ficam em `%USERPROFILE%\.disklens`.
+- O aplicativo só se conecta à internet quando você clica em “Verificar atualizações”, e somente ao GitHub. Cada atualização é verificada por uma assinatura digital antes de ser instalada. As configurações, o histórico de verificações e o registro de movimentações ficam em `%USERPROFILE%\.disklens`.
 
 As dicas vêm de uma lista integrada de pastas conhecidas. Leia a explicação antes de excluir qualquer coisa: a decisão é sua.
 

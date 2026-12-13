@@ -86,7 +86,37 @@ Name: "{autodesktop}\DiskLens"; Filename: "{app}\DiskLens.exe"; Tasks: desktopic
 [Run]
 Filename: "{app}\DiskLens.exe"; Description: "{cm:Launch}"; Flags: nowait postinstall skipifsilent
 
+; После обновления из программы (ключ /UPDATE) открываем новую версию сами
+Filename: "{app}\DiskLens.exe"; Flags: nowait; Check: IsUpdate
+
 [Code]
+function IsUpdate: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/UPDATE') = 0 then
+      Result := True;
+end;
+
+// При обновлении ждём до минуты, пока программа закроется. Не закрылась - ничего не трогаем.
+function InitializeSetup: Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  if not IsUpdate then
+    Exit;
+  for I := 1 to 120 do
+  begin
+    if not CheckForMutexes('DiskLensRunning') then
+      Exit;
+    Sleep(500);
+  end;
+  Result := False;
+end;
+
 // Журнал переносов moved.json не удаляем никогда: без него новая установка
 // не сможет вернуть перенесённые папки на место.
 procedure CurUninstallStepChanged(Step: TUninstallStep);
@@ -96,6 +126,7 @@ begin
   if Step <> usPostUninstall then
     Exit;
   Data := GetEnv('USERPROFILE') + '\.disklens';
+  DelTree(Data + '\update', True, True, True);
   if DirExists(Data) and (SuppressibleMsgBox(CustomMessage('RemoveData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES) then
   begin
     DelTree(Data + '\snapshots', True, True, True);

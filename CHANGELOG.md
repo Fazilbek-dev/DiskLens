@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- New button “Check for updates”: the app finds a new version, shows what changed, and after your consent downloads and installs it.
+- Every update is checked with a digital signature before it is installed.
+- The app contacts GitHub only when you press this button.
+
 ## 0.1.0
 
 First public version.
