@@ -20,6 +20,7 @@ Administratorrechte sind nicht nötig. So entfernen Sie die App: Windows-Einstel
 - **Verschieben** — verschiebt einen Ordner auf ein anderes Laufwerk und lässt an seiner Stelle einen Verweis zurück, sodass Programme weiterarbeiten. Ein Klick verschiebt ihn zurück.
 - **Was ist neu** und **Verlauf** — neue Dateien der letzten 7 und 30 Tage und was zwischen Scans gewachsen ist.
 - **Ordner**, **Große Dateien** und **Arbeitsspeicher (RAM)**.
+- **Symbol neben der Uhr** — beim Schließen verschwindet das Fenster dorthin, und das Programm läuft weiter: Zeigen Sie mit der Maus darauf, um den freien Speicherplatz zu sehen, und klicken Sie, um das Fenster zu öffnen. Beenden: Rechtsklick auf das Symbol → „Beenden“. Soll das Programm beim Schließen beendet werden, deaktivieren Sie „Beim Schließen in den Infobereich minimieren“.
 
 Sie können ein ganzes Laufwerk oder nur einen einzelnen Ordner scannen.
 
@@ -48,6 +49,7 @@ Sie brauchen Python 3.12 oder neuer, sonst keine Bibliotheken. Starten Sie `app.
 | `rules.py` | die Liste bekannter Ordner: was sie sind und was man damit tun sollte |
 | `remove.py` | Löschen, mit Schutz vor Fehlern |
 | `relocate.py` | Verschieben von Ordnern auf ein anderes Laufwerk |
+| `tray.py` | das Symbol neben der Uhr, nur eine laufende Instanz |
 | `i18n.py`, `lang/` | Sprachen |
 
 Autor: Fazilbek (Fazilbek-dev).

@@ -20,6 +20,7 @@ No se necesitan permisos de administrador. Para desinstalar la aplicación: Conf
 - **Mover**: mueve una carpeta a otra unidad y deja un vínculo en su lugar, para que los programas sigan funcionando. Un botón la devuelve a su sitio.
 - **Novedades** e **Historial**: archivos nuevos de los últimos 7 y 30 días, y lo que ha crecido entre un análisis y otro.
 - **Carpetas**, **Archivos grandes** y **Memoria (RAM)**.
+- **Icono junto al reloj**: el botón Cerrar oculta ahí la ventana y el programa sigue funcionando. Pasa el ratón por encima para ver el espacio libre y haz clic para abrir la ventana. Para salir, haz clic derecho en el icono → «Salir». Si prefieres que el botón Cerrar cierre el programa, desmarca «El botón Cerrar minimiza al área de notificación».
 
 Puedes analizar una unidad entera o una sola carpeta.
 
@@ -48,6 +49,7 @@ Necesitas Python 3.12 o superior, sin más bibliotecas. Ejecuta `app.pyw`.
 | `rules.py` | la lista de carpetas conocidas: qué son y qué hacer con ellas |
 | `remove.py` | eliminación, con protección contra errores |
 | `relocate.py` | mover carpetas a otra unidad |
+| `tray.py` | el icono junto al reloj, una sola copia en ejecución |
 | `i18n.py`, `lang/` | idiomas |
 
 Autor: Fazilbek (Fazilbek-dev).

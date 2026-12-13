@@ -20,6 +20,7 @@ Les droits d'administrateur ne sont pas nécessaires. Pour désinstaller l'appli
 - **Déplacer** : déplace un dossier vers un autre lecteur et laisse un lien à sa place, pour que les programmes continuent de fonctionner. Un bouton le remet en place.
 - **Nouveautés** et **Historique** : les nouveaux fichiers des 7 et 30 derniers jours, et ce qui a grossi entre deux analyses.
 - **Dossiers**, **Gros fichiers** et **Mémoire (RAM)**.
+- **Icône près de l’horloge** — le bouton de fermeture y masque la fenêtre et le programme continue de fonctionner : survolez l’icône pour voir l’espace libre, cliquez pour ouvrir la fenêtre. Pour quitter : clic droit sur l’icône → « Quitter ». Si vous préférez que le bouton ferme le programme, décochez « Réduire dans la zone de notification à la fermeture ».
 
 Vous pouvez analyser un lecteur entier ou un seul dossier.
 
@@ -48,6 +49,7 @@ Il faut Python 3.12 ou plus récent, sans autre bibliothèque. Lancez `app.pyw`.
 | `rules.py` | la liste des dossiers connus : ce qu'ils sont et quoi en faire |
 | `remove.py` | suppression, avec protection contre les erreurs |
 | `relocate.py` | déplacement de dossiers vers un autre lecteur |
+| `tray.py` | l’icône près de l’horloge, une seule instance |
 | `i18n.py`, `lang/` | langues |
 
 Auteur : Fazilbek (Fazilbek-dev).

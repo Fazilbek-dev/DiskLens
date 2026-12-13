@@ -20,6 +20,7 @@ Não é preciso ser administrador. Para remover o aplicativo: Configurações do
 - **Mover**: move uma pasta para outra unidade e deixa um link no lugar, para que os programas continuem funcionando. Um botão a move de volta.
 - **Novidades** e **Histórico**: arquivos novos dos últimos 7 e 30 dias, e o que cresceu entre uma verificação e outra.
 - **Pastas**, **Arquivos grandes** e **Memória (RAM)**.
+- **Ícone perto do relógio** — o botão Fechar esconde a janela ali e o programa continua em execução: passe o mouse para ver o espaço livre e clique para abrir a janela. Para sair, clique com o botão direito no ícone → “Sair”. Se preferir que o botão Fechar encerre o programa, desmarque “O botão Fechar minimiza para a área de notificação”.
 
 Você pode verificar uma unidade inteira ou só uma pasta.
 
@@ -48,6 +49,7 @@ Você precisa do Python 3.12 ou mais recente, sem outras bibliotecas. Execute `a
 | `rules.py` | a lista de pastas conhecidas: o que são e o que fazer com elas |
 | `remove.py` | exclusão, com proteção contra erros |
 | `relocate.py` | mover pastas para outra unidade |
+| `tray.py` | o ícone perto do relógio, uma única cópia em execução |
 | `i18n.py`, `lang/` | idiomas |
 
 Autor: Fazilbek (Fazilbek-dev).

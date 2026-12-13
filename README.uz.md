@@ -20,6 +20,7 @@ Administrator huquqlari kerak emas. Ilovani olib tashlash uchun: Windows Sozlama
 - **Ko‘chirish** — papkani boshqa diskka ko‘chiradi va uning o‘rnida havola qoldiradi, shuning uchun dasturlar ishlayveradi. Bitta tugma uni qaytarib ko‘chiradi.
 - **Yangiliklar** va **Tarix** — oxirgi 7 va 30 kundagi yangi fayllar hamda skanerlashlar orasida nima o‘sgani.
 - **Papkalar**, **Katta fayllar** va **Xotira (RAM)**.
+- **Soat yonidagi belgi** — yopish tugmasi oynani o‘sha yerga yashiradi, dastur esa ishlashda davom etadi: bo‘sh joyni ko‘rish uchun sichqonchani belgi ustiga olib boring, oynani ochish uchun bosing. Chiqish: belgini o‘ng tugma bilan bosing → “Chiqish”. Yopish tugmasi dasturni yopishini istasangiz, “Yopish tugmasi bildirishnomalar maydoniga yig‘adi” belgisini olib tashlang.
 
 Butun diskni ham, alohida bitta papkani ham skanerlash mumkin.
 
@@ -48,6 +49,7 @@ Python 3.12 yoki undan yangisi kerak, boshqa kutubxonalar kerak emas. `app.pyw` 
 | `rules.py` | taniqli papkalar ro‘yxati: ular nima va ular bilan nima qilish kerak |
 | `remove.py` | o‘chirish, xatolardan himoya bilan |
 | `relocate.py` | papkalarni boshqa diskka ko‘chirish |
+| `tray.py` | soat yonidagi belgi, ikkinchi nusxadan himoya |
 | `i18n.py`, `lang/` | tillar |
 
 Muallif: Fazilbek (Fazilbek-dev).

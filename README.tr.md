@@ -20,6 +20,7 @@ Yönetici hakları gerekmez. Uygulamayı kaldırmak için: Windows Ayarlar → �
 - **Taşı** — bir klasörü başka bir sürücüye taşır ve yerinde bir bağlantı bırakır, böylece programlar çalışmaya devam eder. Tek bir düğme onu geri taşır.
 - **Yenilikler** ve **Geçmiş** — son 7 ve 30 gündeki yeni dosyalar ve taramalar arasında nelerin büyüdüğü.
 - **Klasörler**, **Büyük dosyalar** ve **Bellek (RAM)**.
+- **Saatin yanındaki simge** — kapat düğmesi pencereyi oraya gizler, program çalışmaya devam eder: boş alanı görmek için simgenin üzerine gelin, pencereyi açmak için tıklayın. Çıkmak için simgeye sağ tıklayın → “Çıkış”. Kapat düğmesinin programı kapatmasını isterseniz “Kapat düğmesine basınca bildirim alanına küçült” seçeneğinin işaretini kaldırın.
 
 Bir sürücünün tamamını veya yalnızca tek bir klasörü tarayabilirsiniz.
 
@@ -48,6 +49,7 @@ Python 3.12 veya daha yenisi gerekir, başka kitaplık gerekmez. `app.pyw` dosya
 | `rules.py` | bilinen klasörlerin listesi: ne oldukları ve onlarla ne yapılacağı |
 | `remove.py` | silme, hatalara karşı korumalı |
 | `relocate.py` | klasörleri başka bir sürücüye taşıma |
+| `tray.py` | saatin yanındaki simge, tek çalışan kopya |
 | `i18n.py`, `lang/` | diller |
 
 Yazar: Fazilbek (Fazilbek-dev).

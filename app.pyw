@@ -18,6 +18,7 @@ import core  # noqa: E402
 import relocate  # noqa: E402
 import i18n  # noqa: E402
 import remove  # noqa: E402
+import tray  # noqa: E402
 import update  # noqa: E402
 import rules  # noqa: E402
 from core import fmt  # noqa: E402
@@ -35,6 +36,7 @@ SETTINGS = os.path.join(DATA, "settings.json")
 UPDATES = os.path.join(DATA, "update")
 INSTALLED = getattr(sys, "frozen", False)
 FIRST_CHECK, NEXT_CHECK = 60_000, 3_600_000      # мс: через минуту после запуска, потом спрашиваем раз в час, пора ли
+TIP_EVERY = 60_000          # мс: как часто обновлять подсказку значка возле часов
 
 BG, PANEL, LINE = "#16181d", "#1f2229", "#333844"
 TEXT, MUTED, ACCENT = "#e8eaf0", "#9aa1b1", "#6ea8fe"
@@ -71,7 +73,7 @@ def stamp(ts, clock=True):
 
 
 def read_settings():
-    """language, auto_update, last_check (время), skipped (версия, от которой отказались)."""
+    """language, close_to_tray, auto_update, last_check (время), skipped (версия, от которой отказались)."""
     try:
         with open(SETTINGS, encoding="utf-8") as f:
             found = json.load(f)
@@ -121,6 +123,9 @@ class App:
         self.place = os.environ.get("SystemDrive", "C:") + "\\"
         self.folder = None       # последняя выбранная папка
         self.checking = False    # идёт проверка обновлений
+        self.tray = None         # значок возле часов
+        self.shape = "normal"    # каким было окно до того, как его спрятали
+        self.pending = None      # обновление, найденное, пока окно было спрятано
         self.moving = False
         self.picked, self.steps = set(), {}     # отмеченные строки плана и сам план
         self.doomed = {}         # (таблица, строка) -> ([(путь, размер)], вердикт): что можно предложить удалить
@@ -132,7 +137,7 @@ class App:
         self._draw_cards()
         self._poll()
         self._tick_memory()
-        root.protocol("WM_DELETE_WINDOW", self.close)
+        root.protocol("WM_DELETE_WINDOW", self.cross)
         self.root.after(100, self._recover)
         self.root.after(FIRST_CHECK, self._auto_tick)
         if autoscan:
@@ -200,6 +205,9 @@ class App:
         self.auto = tk.BooleanVar(about, read_settings().get("auto_update") is True)
         ttk.Checkbutton(about, text=tr("Проверять обновления автоматически"), variable=self.auto,
                         command=self._auto_toggled).pack(anchor="e", pady=(6, 0))
+        self.to_tray = tk.BooleanVar(about, read_settings().get("close_to_tray") is not False)
+        ttk.Checkbutton(about, text=tr("Крестик сворачивает в трей"), variable=self.to_tray,
+                        command=lambda: save_settings(close_to_tray=self.to_tray.get())).pack(anchor="e")
         row = tk.Frame(self.root, bg=BG)
         row.pack(fill="x", padx=pad, pady=(6, 8))
         self.btn = ttk.Button(row, text=tr("Сканировать"), style="Main.TButton", command=self.scan)
@@ -422,6 +430,9 @@ class App:
                 event = self.events.get_nowait()
                 if event[0] == "update":
                     self._update_checked(*event[1:])
+                    continue
+                if event[0] == "tray":      # не отсюда: программа может закрыться посреди _poll
+                    self.root.after(1, {"open": self.show, "scan": self._tray_scan, "exit": self._tray_exit}[event[1]])
                     continue
                 kind, drive, res, old, warn = event
                 self.scanner = None
@@ -713,7 +724,7 @@ class App:
 
     def _tick_memory(self):
         try:
-            if self.tabs.select() == str(self.t_mem):
+            if not self.hidden() and self.tabs.select() == str(self.t_mem):
                 self._fill_memory()
         finally:
             self.root.after(3000, self._tick_memory)
@@ -801,12 +812,71 @@ class App:
         else:
             subprocess.Popen(f'explorer /select,"{path}"')
 
+    # ---------- значок возле часов ----------
+
+    def start_tray(self):
+        self.tray = tray.Tray(NAME, ICON, self._tray_menu, lambda name: self.events.put(("tray", name)), self._knock)
+        self._tick_tip()
+
+    def _tray_menu(self):
+        """Вызывается из потока значка: только читаем."""
+        return [("open", tr("Открыть")), ("scan", tr("Сканировать")), None, ("exit", tr("Выход"))]
+
+    def _knock(self, elevated):
+        """Запустили вторую копию (поток значка). Копии с правами администратора уступаем место."""
+        leave = elevated and not core.is_admin() and not self.moving
+        self.events.put(("tray", "exit" if leave else "open"))
+        return leave
+
+    def _tick_tip(self):
+        lines = [NAME] + [root[:2] + " " + tr("свободно {free} из {total}", free=fmt(free), total=fmt(total))
+                          for root, total, free in core.drives()]
+        while len("\n".join(lines)) > 127:          # больше в подсказку не помещается
+            lines.pop()
+        self.tray.set_tip("\n".join(lines))
+        self.root.after(TIP_EVERY, self._tick_tip)
+
+    def hidden(self):
+        return self.root.state() == "withdrawn"
+
+    def show(self):
+        if self.hidden():
+            self._draw_cards()                      # пока окна не было видно, место могло измениться
+            self.root.state(self.shape)
+        elif self.root.state() == "iconic":         # deiconify забыл бы, что окно было развёрнутым
+            ctypes.windll.user32.ShowWindow(ctypes.windll.user32.GetAncestor(self.root.winfo_id(), 2), 9)
+        self.root.lift()
+        self.root.focus_force()
+        if self.pending and not self.moving:
+            found, self.pending = self.pending, None
+            UpdateWindow(self, found)
+
+    def _tray_scan(self):
+        self.show()
+        if not self.scanner and not self.moving:
+            self.scan()
+
+    def _tray_exit(self):
+        if self.moving:
+            self.show()                             # объяснение, почему закрыться нельзя, покажет close
+        self.close()
+
+    def cross(self):
+        """Крестик окна."""
+        if not self.moving and self.tray and self.tray.visible and self.to_tray.get():
+            self.shape = "zoomed" if self.root.state() == "zoomed" else "normal"
+            self.root.withdraw()
+        else:
+            self.close()
+
     def close(self):
         if self.moving:
             messagebox.showinfo(tr("Подождите"), tr("Сначала дождитесь конца переноса или удаления или отмените его."))
             return
         if self.scanner:
             self.scanner.cancel()
+        if self.tray:
+            self.tray.stop()
         self.root.destroy()
 
     def _recover(self):
@@ -880,7 +950,7 @@ class App:
             # Сама проверка не отвлекает: ни ошибок, ни «у вас последняя версия», ни того, от чего уже отказались
             save_settings(last_check=int(time.time()))
             if isinstance(found, update.Update) and found.version != read_settings().get("skipped"):
-                UpdateWindow(self, found)
+                self._offer(found)
         elif found is None:
             messagebox.showinfo(title, tr("У вас последняя версия: {version}.", version=VERSION))
         elif isinstance(found, update.IntegrityError):
@@ -888,7 +958,14 @@ class App:
         elif isinstance(found, Exception):
             messagebox.showerror(title, tr("Не удалось проверить обновления: нет связи с GitHub. Попробуйте позже."))
         else:
+            self._offer(found)
+
+    def _offer(self, found):
+        if not self.hidden():
             UpdateWindow(self, found)
+            return
+        self.pending = found                    # окно спрятано: уведомление, а предложим, когда его откроют
+        self.tray.message(tr("Есть обновление"), tr("{name} {version}. Нажмите, чтобы обновить.", name=NAME, version=found.version))
 
     def make_shortcut(self):
         try:
@@ -1324,15 +1401,16 @@ def main():
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DiskLens")
     except (AttributeError, OSError):
         pass
+    # app.pyw --move ПАПКА: сразу открыть перенос и ждать, пока программа закроется
+    path = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--move" else None
+    if not tray.claim(core.is_admin(), wait=0 if path else 5):
+        return                      # программа уже открыта, её окно показано
     os.makedirs(DATA, exist_ok=True)
-    # Установщик видит по этому имени, что программа открыта, и просит её закрыть
-    main.mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "DiskLensRunning")
     i18n.use(read_language())
     shutil.rmtree(UPDATES, ignore_errors=True)      # установщик прошлого обновления больше не нужен
     root = tk.Tk()
-    # app.pyw --move ПАПКА: сразу открыть перенос и ждать, пока программа закроется
-    path = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--move" else None
     app = App(root, autoscan=not path)
+    app.start_tray()
     if path:
         def open_move():
             app.selected = (os.path.abspath(path), None, "", None, "")

@@ -20,6 +20,7 @@ Administrator rights aren't needed. To remove the app: Windows Settings → “A
 - **Move** — moves a folder to another drive and leaves a link in its place, so programs keep working. One button moves it back.
 - **What's new** and **History** — new files in the last 7 and 30 days, and what has grown between scans.
 - **Folders**, **Large files** and **Memory (RAM)**.
+- **Icon next to the clock** — the close button hides the window there, and the app keeps running: hover over the icon to see free space, click it to open the window. To quit, right-click the icon and choose “Exit”. If you'd rather have the close button quit the app, clear “Close button minimizes to the tray”.
 
 You can scan a whole drive or a single folder.
 
@@ -49,6 +50,7 @@ You need Python 3.12 or newer, no other libraries. Run `app.pyw`.
 | `rules.py` | the list of known folders: what they are and what to do with them |
 | `remove.py` | deleting, with protection against mistakes |
 | `relocate.py` | moving folders to another drive |
+| `tray.py` | the icon next to the clock, one running copy |
 | `update.py`, `ed25519.py` | updates and signature checks |
 | `i18n.py`, `lang/` | languages |
 
